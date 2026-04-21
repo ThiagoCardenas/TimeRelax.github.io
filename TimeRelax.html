@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TimeRelax — Tu bienestar estudiantil</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F5F0E8; color: #3D3529; min-height: 100vh; }
+  .app { max-width: 480px; margin: 0 auto; padding: 0 0 80px; }
+
+  /* HEADER */
+  .header { background: #FFFDF8; padding: 16px 20px 12px; border: 1px solid #E8DFC8; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; }
+  .header-title { font-size: 20px; font-weight: 700; color: #7B5E3A; }
+  .header-sub { font-size: 11px; color: #9C8A72; }
+  .clock { font-size: 22px; font-weight: 600; color: #A07040; }
+
+  /* NAV */
+  .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #FFFDF8; border: 1px solid #E8DFC8; display: flex; padding: 6px 4px 10px; z-index: 20; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: none; background: transparent; cursor: pointer; font-size: 10px; color: #B5A48E; border-radius: 8px; transition: all 0.2s; font-family: inherit; }
+  .nav-btn.active { color: #7B5E3A; }
+  .nav-btn .ni { font-size: 20px; }
+
+  /* SCREENS */
+  .screen { display: none; padding: 16px; }
+  .screen.active { display: block; }
+
+  /* CARDS */
+  .card { background: #FFFDF8; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 6px rgba(139,99,64,0.08); }
+  .card-title { font-size: 11px; font-weight: 600; color: #B5A48E; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+  /* MOTIVATIONAL */
+  .motivational { background: #FDF6E8; border-radius: 16px; padding: 16px; margin-bottom: 14px; border: 1px solid #E8D4B0; }
+
+  /* METRICS GRID */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+  .metric { background: #F5EFE2; border-radius: 10px; padding: 10px; text-align: center; }
+  .metric-val { font-size: 22px; font-weight: 700; }
+  .metric-label { font-size: 10px; color: #9C8A72; margin-top: 2px; }
+
+  /* PROGRESS */
+  .progress-bar { height: 8px; background: #EAE0CE; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.4s; }
+
+  /* BUTTONS */
+  .btn { padding: 9px 18px; border: 1px solid #E8DFC8; background: #FFFDF8; color: #5A4732; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+  .btn:hover { background: #F5F0E8; }
+  .btn-primary { background: #8B6340; color: #FFF8EE; border-color: #7B5E3A; }
+  .btn-primary:hover { background: #7A5535; }
+  .btn-green { background: #5A8A3A; color: #FFF8EE; border-color: #5A8A3A; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* INPUTS */
+  .form-label { font-size: 12px; color: #9C8A72; margin-bottom: 4px; display: block; }
+  input[type=text], input[type=time], select { width: 100%; padding: 9px 12px; border: 1px solid #E8DFC8; background: #FDFAF2; color: #3D3529; font-family: inherit; font-size: 13px; margin-bottom: 10px; outline: none; }
+  input[type=text]:focus, input[type=time]:focus, select:focus { border-color: #C8A878; }
+  input[type=range] { width: 100%; accent-color: #7B5E3A; margin: 6px 0; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-blue { background: #EDD9B8; color: #7B5228; }
+  .badge-green { background: #D4EDBB; color: #3D6B28; }
+  .badge-purple { background: #E9D8FD; color: #7A5C2A; }
+
+  /* ACTIVITY */
+  .activity-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #EDE5D2; border-radius: 10px; margin-bottom: 7px; }
+  .activity-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .activity-info { flex: 1; }
+  .activity-name { font-size: 13px; font-weight: 600; }
+  .activity-time { font-size: 11px; color: #9C8A72; }
+
+  /* POMODORO */
+  .timer-outer { display: flex; justify-content: center; margin-bottom: 20px; }
+  .timer-circle { width: 170px; height: 170px; border-radius: 50%; border: 7px solid #E8D4B0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: border-color 0.4s; }
+  .timer-time { font-size: 38px; font-weight: 700; color: #7B5E3A; }
+  .timer-label { font-size: 12px; color: #9C8A72; margin-top: 2px; }
+
+  /* MOOD */
+  .mood-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 14px; }
+  .mood-btn { padding: 12px 4px; border: 1px solid #E8DFC8; border-radius: 10px; background: #FFFDF8; cursor: pointer; text-align: center; font-size: 22px; transition: all 0.15s; }
+  .mood-btn:hover { border-color: #C8A878; background: #FDF6E8; }
+  .mood-btn.selected { border-color: #7B5E3A; background: #FDF6E8; }
+  .mood-sub { font-size: 10px; color: #9C8A72; margin-top: 3px; }
+
+  /* NOTIFICATIONS */
+  .notif { background: #F2F8EC; border: 1px solid #C0E0A0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start; }
+  .notif-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .notif-title { font-size: 12px; font-weight: 600; color: #3D6B28; }
+  .notif-desc { font-size: 11px; color: #9C8A72; }
+
+  /* SOUNDS */
+  .sounds-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+  .sound-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 14px 6px; border: 1px solid #E8DFC8; border-radius: 12px; cursor: pointer; background: #FFFDF8; font-size: 11px; color: #9C8A72; transition: all 0.2s; font-family: inherit; }
+  .sound-btn:hover { background: #F5F0E8; }
+  .sound-btn.playing { border-color: #5A8A3A; background: #F2F8EC; color: #3D6B28; font-weight: 600; }
+  .sound-icon { font-size: 26px; }
+
+  /* BARS */
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bar-label { font-size: 11px; color: #9C8A72; width: 50px; flex-shrink: 0; }
+  .bar-bg { flex: 1; height: 10px; background: #EAE0CE; border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 5px; transition: width 0.5s; }
+  .bar-val { font-size: 11px; color: #9C8A72; width: 32px; text-align: right; }
+
+  /* BREATH */
+  .breath-circle { width: 110px; height: 110px; border-radius: 50%; background: #FDF6E8; border: 4px solid #E8D4B0; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; transition: all 1.2s ease; font-size: 13px; font-weight: 600; color: #7B5E3A; text-align: center; line-height: 1.3; }
+
+  /* STRETCH */
+  .stretch-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EEF2F7; }
+  .stretch-item:last-child { border-bottom: none; }
+
+  .divider { height: 1px; background: #EAE0CE; margin: 12px 0; }
+  .alert-box { border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+  .alert-blue { background: #FDF6E8; border: 1px solid #E8D4B0; color: #7B5228; }
+  .alert-purple { background: #FDF6E8; border: 1px solid #E8D4B0; color: #7A5C2A; }
+  .alert-green { background: #F2F8EC; border: 1px solid #C0E0A0; color: #3D6B28; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title">TimeRelax</div>
+      <div class="header-sub">Tu espacio de bienestar</div>
+    </div>
+    <div class="clock" id="clock">00:00</div>
+  </div>
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="motivational">
+      <div style="font-size:11px;color:#2C7AB8;font-weight:600;margin-bottom:6px;">💬 Motivación del día</div>
+      <div id="motivational-quote" style="font-size:15px;color:#2D3748;line-height:1.6;"></div>
+      <div style="text-align:right;margin-top:8px;"><button class="btn btn-sm" onclick="newQuote()">Nueva frase</button></div>
+    </div>
+
+    <div class="grid4" style="margin-bottom:14px;">
+      <div class="metric"><div class="metric-val" style="color:#3182CE;" id="stat-study">0</div><div class="metric-label">h estudio</div></div>
+      <div class="metric"><div class="metric-val" style="color:#38A169;" id="stat-breaks">0</div><div class="metric-label">descansos</div></div>
+      <div class="metric"><div class="metric-val" style="color:#805AD5;" id="stat-pomodoros">0</div><div class="metric-label">pomodoros</div></div>
+      <div class="metric"><div class="metric-val" id="stat-mood" style="font-size:22px;">😊</div><div class="metric-label">estado</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Próximas actividades</div>
+      <div id="upcoming-list"><div style="font-size:13px;color:#A0AEC0;text-align:center;padding:12px 0;">Agrega actividades en la pestaña Horario</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Nivel de bienestar actual</div>
+      <div class="bar-row"><div class="bar-label">Energía</div><div class="bar-bg"><div class="bar-fill" id="h-energy" style="width:75%;background:#38A169;"></div></div><div class="bar-val" id="h-e-val">75%</div></div>
+      <div class="bar-row"><div class="bar-label">Estrés</div><div class="bar-bg"><div class="bar-fill" id="h-stress" style="width:35%;background:#ECC94B;"></div></div><div class="bar-val" id="h-s-val">35%</div></div>
+      <div class="bar-row"><div class="bar-label">Concentración</div><div class="bar-bg"><div class="bar-fill" id="h-focus" style="width:60%;background:#3182CE;"></div></div><div class="bar-val" id="h-f-val">60%</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Recordatorios activos</div>
+      <div class="notif"><div class="notif-icon">💧</div><div><div class="notif-title">Hidratación</div><div class="notif-desc">Toma agua cada 45 minutos para mantener la concentración</div></div></div>
+      <div class="notif"><div class="notif-icon">👁</div><div><div class="notif-title">Descanso visual</div><div class="notif-desc">Mira al infinito 20 segundos cada hora para proteger tus ojos</div></div></div>
+      <div class="notif" style="background:#FFF5F5;border-color:#FED7D7;"><div class="notif-icon">🧘</div><div><div class="notif-title" style="color:#742A2A;">Postura</div><div class="notif-desc">Recuerda mantener la espalda recta y los hombros relajados</div></div></div>
+    </div>
+  </div>
+
+  <!-- HORARIO -->
+  <div id="screen-schedule" class="screen">
+    <div class="card">
+      <div class="card-title">Agregar actividad</div>
+      <label class="form-label">Nombre</label>
+      <input type="text" id="act-name" placeholder="Ej: Matemáticas, Fútbol, Academia...">
+      <div class="grid2">
+        <div><label class="form-label">Inicio</label><input type="time" id="act-start" value="08:00"></div>
+        <div><label class="form-label">Fin</label><input type="time" id="act-end" value="09:00"></div>
+      </div>
+      <label class="form-label">Tipo de actividad</label>
+      <select id="act-type">
+        <option value="school">📚 Colegio / Academia</option>
+        <option value="study">✏️ Estudio personal</option>
+        <option value="sport">⚽ Deporte / Actividad física</option>
+        <option value="rest">☕ Descanso / Pausa</option>
+        <option value="other">📌 Otro</option>
+      </select>
+      <button class="btn btn-primary" style="width:100%;" onclick="addActivity()">Agregar al horario</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Mi horario de hoy</div>
+      <div id="activities-list"><div style="font-size:13px;color:#A0AEC0;text-align:center;padding:12px 0;">Aún no hay actividades. ¡Empieza agregando!</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Descansos recomendados</div>
+      <div id="breaks-list"><div style="font-size:12px;color:#A0AEC0;">Se generarán automáticamente con tus actividades.</div></div>
+    </div>
+  </div>
+
+  <!-- POMODORO -->
+  <div id="screen-pomodoro" class="screen">
+    <div class="card" style="text-align:center;">
+      <div class="card-title" style="text-align:left;">Temporizador Pomodoro</div>
+      <div id="pomo-badge" style="margin-bottom:14px;"><span class="badge badge-blue">Tiempo de estudio</span></div>
+      <div class="timer-outer">
+        <div class="timer-circle" id="timer-circle">
+          <div class="timer-time" id="timer-display">50:00</div>
+          <div class="timer-label" id="timer-label">Enfócate</div>
+        </div>
+      </div>
+      <div class="progress-bar" style="margin-bottom:18px;">
+        <div class="progress-fill" id="pomo-progress" style="width:100%;background:#3182CE;"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn" onclick="resetPomodoro()">↺ Reiniciar</button>
+        <button class="btn btn-primary" id="pomo-toggle" onclick="togglePomodoro()">▶ Iniciar</button>
+        <button class="btn" onclick="skipPhase()">⏭ Saltar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuración de tiempos</div>
+      <label class="form-label">Estudio: <strong id="study-val">50</strong> minutos</label>
+      <input type="range" min="10" max="90" value="50" step="5" oninput="studyMin=+this.value;document.getElementById('study-val').textContent=this.value;if(!pomoRunning)resetPomodoro()">
+      <label class="form-label">Descanso: <strong id="break-val">10</strong> minutos</label>
+      <input type="range" min="5" max="30" value="10" step="5" oninput="breakMin=+this.value;document.getElementById('break-val').textContent=this.value;">
+    </div>
+
+    <div class="card">
+      <div class="card-title">Resumen de sesión</div>
+      <div class="grid4">
+        <div class="metric"><div class="metric-val" style="color:#805AD5;" id="pomo-count">0</div><div class="metric-label">pomodoros</div></div>
+        <div class="metric"><div class="metric-val" style="color:#3182CE;" id="pomo-stime">0</div><div class="metric-label">min estudio</div></div>
+        <div class="metric"><div class="metric-val" style="color:#38A169;" id="pomo-btime">0</div><div class="metric-label">min descanso</div></div>
+        <div class="metric"><div class="metric-val" style="color:#DD6B20;" id="pomo-cycles">0</div><div class="metric-label">ciclos</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANÁLISIS -->
+  <div id="screen-analysis" class="screen">
+    <div class="card">
+      <div class="card-title">¿Cómo te sientes ahora?</div>
+      <div class="mood-grid">
+        <div class="mood-btn" onclick="selectMood(1,this)">😴<div class="mood-sub">Agotado</div></div>
+        <div class="mood-btn" onclick="selectMood(2,this)">😔<div class="mood-sub">Cansado</div></div>
+        <div class="mood-btn" onclick="selectMood(3,this)">😐<div class="mood-sub">Regular</div></div>
+        <div class="mood-btn" onclick="selectMood(4,this)">😊<div class="mood-sub">Bien</div></div>
+        <div class="mood-btn" onclick="selectMood(5,this)">😄<div class="mood-sub">Genial</div></div>
+      </div>
+
+      <div id="fatigue-questions" style="display:none;">
+        <div class="divider"></div>
+        <label class="form-label">Concentración (1 = nula, 10 = total): <strong id="q-c-val">7</strong></label>
+        <input type="range" min="1" max="10" value="7" id="q-concentration" oninput="document.getElementById('q-c-val').textContent=this.value">
+        <label class="form-label" style="margin-top:8px;">Horas de sueño anoche: <strong id="q-s-val">7</strong> h</label>
+        <input type="range" min="3" max="12" value="7" id="q-sleep" oninput="document.getElementById('q-s-val').textContent=this.value">
+        <label class="form-label" style="margin-top:8px;">Nivel de estrés (1 = bajo, 10 = alto): <strong id="q-st-val">4</strong></label>
+        <input type="range" min="1" max="10" value="4" id="q-stress" oninput="document.getElementById('q-st-val').textContent=this.value">
+        <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="submitAnalysis()">Analizar y adaptar mis tiempos</button>
+      </div>
+    </div>
+
+    <div id="analysis-result" class="card" style="display:none;">
+      <div class="card-title">Tu recomendación personalizada</div>
+      <div id="analysis-text"></div>
+      <div class="divider"></div>
+      <div class="grid2">
+        <div class="metric"><div class="metric-val" style="color:#3182CE;" id="rec-study">50</div><div class="metric-label">min de estudio</div></div>
+        <div class="metric"><div class="metric-val" style="color:#38A169;" id="rec-break">10</div><div class="metric-label">min de descanso</div></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="applyRecommendation()">Aplicar al Pomodoro ▸</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Historial semanal de bienestar</div>
+      <div style="position:relative;width:100%;height:190px;">
+        <canvas id="wellnessChart" role="img" aria-label="Gráfico de estrés y energía últimos 7 días">Historial de energía y estrés semanal.</canvas>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:10px;justify-content:center;">
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#718096;"><span style="width:12px;height:12px;border-radius:2px;background:#38A169;display:inline-block;"></span>Energía</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#718096;"><span style="width:12px;height:12px;border-radius:2px;background:#ECC94B;display:inline-block;"></span>Estrés</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Distribución de tiempo</div>
+      <div style="position:relative;width:100%;height:180px;">
+        <canvas id="timeChart" role="img" aria-label="Distribución de tiempo por tipo de actividad">Tiempo por tipo de actividad.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- SONIDOS -->
+  <div id="screen-sounds" class="screen">
+    <div class="card">
+      <div class="card-title">Ambiente sonoro relajante</div>
+      <div class="sounds-grid">
+        <button class="sound-btn" id="snd-rain" onclick="toggleSound('rain',this)"><div class="sound-icon">🌧</div>Lluvia</button>
+        <button class="sound-btn" id="snd-forest" onclick="toggleSound('forest',this)"><div class="sound-icon">🌿</div>Bosque</button>
+        <button class="sound-btn" id="snd-ocean" onclick="toggleSound('ocean',this)"><div class="sound-icon">🌊</div>Océano</button>
+        <button class="sound-btn" id="snd-fire" onclick="toggleSound('fire',this)"><div class="sound-icon">🔥</div>Fogata</button>
+        <button class="sound-btn" id="snd-wind" onclick="toggleSound('wind',this)"><div class="sound-icon">🍃</div>Viento</button>
+        <button class="sound-btn" id="snd-cafe" onclick="toggleSound('cafe',this)"><div class="sound-icon">☕</div>Cafetería</button>
+        <button class="sound-btn" id="snd-piano" onclick="toggleSound('piano',this)"><div class="sound-icon">🎹</div>Piano</button>
+        <button class="sound-btn" id="snd-lofi" onclick="toggleSound('lofi',this)"><div class="sound-icon">🎧</div>Lo-fi</button>
+        <button class="sound-btn" id="snd-night" onclick="toggleSound('night',this)"><div class="sound-icon">🦗</div>Noche</button>
+      </div>
+      <div id="sound-status" style="font-size:12px;color:#718096;text-align:center;padding:8px 0;background:#F7FAFF;border-radius:8px;">Selecciona un ambiente para relajarte</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Control de volumen</div>
+      <label class="form-label">Volumen: <strong id="vol-val">60%</strong></label>
+      <input type="range" min="0" max="100" value="60" oninput="document.getElementById('vol-val').textContent=this.value+'%'">
+    </div>
+
+    <div class="card">
+      <div class="card-title">Respiración 4-7-8 (reduce frecuencia cardíaca)</div>
+      <div style="text-align:center;padding:10px 0;">
+        <div class="breath-circle" id="breath-circle">Listo</div>
+        <div style="font-size:14px;font-weight:600;color:#2D3748;margin-bottom:4px;" id="breath-label">Técnica de respiración</div>
+        <div style="font-size:12px;color:#718096;margin-bottom:14px;">Inhala 4s · Sostén 7s · Exhala 8s</div>
+        <button class="btn btn-primary" id="breath-btn" onclick="startBreathing()">Iniciar respiración</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Estiramientos rápidos (2 min)</div>
+      <div class="stretch-item"><span style="font-size:22px;">🤸</span><div><div style="font-size:13px;font-weight:600;">Cuello y hombros</div><div style="font-size:12px;color:#718096;">Gira el cuello lentamente 5 veces a cada lado</div></div></div>
+      <div class="stretch-item"><span style="font-size:22px;">🙆</span><div><div style="font-size:13px;font-weight:600;">Espalda y brazos</div><div style="font-size:12px;color:#718096;">Estira los brazos hacia arriba y sostén 30 segundos</div></div></div>
+      <div class="stretch-item"><span style="font-size:22px;">👐</span><div><div style="font-size:13px;font-weight:600;">Muñecas y manos</div><div style="font-size:12px;color:#718096;">Rota las muñecas 10 veces en cada dirección</div></div></div>
+      <div class="stretch-item"><span style="font-size:22px;">👁</span><div><div style="font-size:13px;font-weight:600;">Descanso visual</div><div style="font-size:12px;color:#718096;">Cierra los ojos y hazlos rotar suavemente 10 veces</div></div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="goTo('home',this)"><span class="ni">🏠</span>Inicio</button>
+    <button class="nav-btn" onclick="goTo('schedule',this)"><span class="ni">📅</span>Horario</button>
+    <button class="nav-btn" onclick="goTo('pomodoro',this)"><span class="ni">⏱</span>Pomodoro</button>
+    <button class="nav-btn" onclick="goTo('analysis',this)"><span class="ni">📊</span>Análisis</button>
+    <button class="nav-btn" onclick="goTo('sounds',this)"><span class="ni">🎵</span>Sonidos</button>
+  </nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// CLOCK
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// NAVIGATION
+function goTo(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id === 'analysis') renderCharts();
+}
+
+// QUOTES
+const quotes = [
+  "Cada sesión de estudio te acerca un paso más a tus metas. ¡Tú puedes lograrlo!",
+  "Descansar también es parte del éxito. Tu mente necesita parar para rendir mejor.",
+  "El progreso, no la perfección, es lo que importa hoy. Sigue adelante.",
+  "Cuídate hoy para poder brillar mañana. Tu salud es tu prioridad.",
+  "Un pequeño paso cada día construye grandes montañas. No te rindas.",
+  "Tu esfuerzo de hoy es la fortaleza de mañana. ¡Eres increíble!",
+  "Respira. Tómate un momento. Luego sigue con más fuerza.",
+  "No compitas con los demás. Compite con quien eras ayer."
+];
+let qIdx = Math.floor(Math.random() * quotes.length);
+document.getElementById('motivational-quote').textContent = quotes[qIdx];
+function newQuote() { qIdx = (qIdx + 1) % quotes.length; document.getElementById('motivational-quote').textContent = quotes[qIdx]; }
+
+// ACTIVITIES
+const activities = [];
+const typeColors = {school:'#8B6340', study:'#5A8A3A', sport:'#C8901E', rest:'#8B6340', other:'#319795'};
+const typeNames = {school:'Colegio/Academia', study:'Estudio personal', sport:'Deporte', rest:'Descanso', other:'Otro'};
+const typeEmoji = {school:'📚', study:'✏️', sport:'⚽', rest:'☕', other:'📌'};
+
+function addActivity() {
+  const name = document.getElementById('act-name').value.trim();
+  const start = document.getElementById('act-start').value;
+  const end = document.getElementById('act-end').value;
+  const type = document.getElementById('act-type').value;
+  if (!name || !start || !end) { alert('Por favor completa todos los campos'); return; }
+  activities.push({name, start, end, type});
+  activities.sort((a,b) => a.start.localeCompare(b.start));
+  renderActivities();
+  updateUpcoming();
+  generateBreaks();
+  document.getElementById('act-name').value = '';
+}
+
+function renderActivities() {
+  const list = document.getElementById('activities-list');
+  if (!activities.length) { list.innerHTML = '<div style="font-size:13px;color:#A0AEC0;text-align:center;padding:12px 0;">Aún no hay actividades.</div>'; return; }
+  list.innerHTML = activities.map((a,i) => `
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${typeColors[a.type]};"></div>
+      <div class="activity-info">
+        <div class="activity-name">${typeEmoji[a.type]} ${a.name}</div>
+        <div class="activity-time">${a.start} – ${a.end} &nbsp;·&nbsp; ${typeNames[a.type]}</div>
+      </div>
+      <button class="btn btn-sm" onclick="removeActivity(${i})" style="color:#E53E3E;border-color:#FED7D7;">✕</button>
+    </div>`).join('');
+}
+
+function removeActivity(i) { activities.splice(i,1); renderActivities(); updateUpcoming(); generateBreaks(); }
+
+function generateBreaks() {
+  const bl = document.getElementById('breaks-list');
+  const studyActs = activities.filter(a => a.type==='study' || a.type==='school');
+  if (!studyActs.length) { bl.innerHTML='<div style="font-size:12px;color:#A0AEC0;">Se generarán al agregar actividades de estudio o colegio.</div>'; return; }
+  bl.innerHTML = studyActs.map(a => {
+    const [eh,em] = a.end.split(':').map(Number);
+    const be = (em+10>=60) ? `${(eh+1).toString().padStart(2,'0')}:${(em+10-60).toString().padStart(2,'0')}` : `${eh.toString().padStart(2,'0')}:${(em+10).toString().padStart(2,'0')}`;
+    return `<div class="notif"><div class="notif-icon">☕</div><div><div class="notif-title">Descanso tras "${a.name}"</div><div class="notif-desc">${a.end} – ${be} (10 min recomendados)</div></div></div>`;
+  }).join('');
+}
+
+function updateUpcoming() {
+  const ul = document.getElementById('upcoming-list');
+  if (!activities.length) { ul.innerHTML='<div style="font-size:13px;color:#A0AEC0;text-align:center;padding:12px 0;">Agrega actividades en la pestaña Horario</div>'; return; }
+  ul.innerHTML = activities.slice(0,4).map(a => `
+    <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #EEF2F7;">
+      <span style="width:8px;height:8px;border-radius:50%;background:${typeColors[a.type]};flex-shrink:0;display:block;"></span>
+      <span style="font-size:13px;font-weight:500;flex:1;">${a.name}</span>
+      <span style="font-size:11px;color:#718096;">${a.start}</span>
+    </div>`).join('');
+}
+
+// POMODORO
+let pomoRunning=false, pomoPhase='study', pomoInterval=null;
+let studyMin=50, breakMin=10, pomoSeconds=50*60;
+let pomoCount=0, pomoStudyTime=0, pomoBreakTime=0, pomoCycles=0;
+
+function formatTime(s) { return Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0'); }
+
+function resetPomodoro() {
+  clearInterval(pomoInterval); pomoRunning=false;
+  pomoSeconds = studyMin*60; pomoPhase='study';
+  document.getElementById('timer-display').textContent = formatTime(pomoSeconds);
+  document.getElementById('timer-label').textContent = 'Enfócate';
+  document.getElementById('pomo-badge').innerHTML = '<span class="badge badge-blue">Tiempo de estudio</span>';
+  document.getElementById('timer-circle').style.borderColor = '#E8D4B0';
+  document.getElementById('pomo-progress').style.width = '100%';
+  document.getElementById('pomo-progress').style.background = '#8B6340';
+  document.getElementById('pomo-toggle').textContent = '▶ Iniciar';
+}
+
+function togglePomodoro() {
+  if (pomoRunning) {
+    clearInterval(pomoInterval); pomoRunning=false;
+    document.getElementById('pomo-toggle').textContent='▶ Continuar';
+  } else {
+    pomoRunning=true;
+    document.getElementById('pomo-toggle').textContent='⏸ Pausar';
+    pomoInterval = setInterval(() => {
+      pomoSeconds--;
+      if (pomoPhase==='study') pomoStudyTime++; else pomoBreakTime++;
+      const total = pomoPhase==='study' ? studyMin*60 : breakMin*60;
+      document.getElementById('pomo-progress').style.width = Math.round((pomoSeconds/total)*100)+'%';
+      document.getElementById('timer-display').textContent = formatTime(pomoSeconds);
+      document.getElementById('pomo-stime').textContent = Math.round(pomoStudyTime/60);
+      document.getElementById('pomo-btime').textContent = Math.round(pomoBreakTime/60);
+      if (pomoSeconds <= 0) skipPhase();
+    }, 1000);
+  }
+}
+
+function skipPhase() {
+  clearInterval(pomoInterval); pomoRunning=false;
+  if (pomoPhase==='study') {
+    pomoCount++; pomoCycles++;
+    document.getElementById('pomo-count').textContent = pomoCount;
+    document.getElementById('pomo-cycles').textContent = pomoCycles;
+    document.getElementById('stat-pomodoros').textContent = pomoCount;
+    document.getElementById('stat-breaks').textContent = pomoCycles;
+    pomoPhase='break'; pomoSeconds=breakMin*60;
+    document.getElementById('timer-label').textContent='Descansa';
+    document.getElementById('pomo-badge').innerHTML='<span class="badge badge-green">Tiempo de descanso ☕</span>';
+    document.getElementById('timer-circle').style.borderColor='#C0E0A0';
+    document.getElementById('pomo-progress').style.background='#5A8A3A';
+  } else {
+    pomoPhase='study'; pomoSeconds=studyMin*60;
+    document.getElementById('timer-label').textContent='Enfócate';
+    document.getElementById('pomo-badge').innerHTML='<span class="badge badge-blue">Tiempo de estudio</span>';
+    document.getElementById('timer-circle').style.borderColor='#E8D4B0';
+    document.getElementById('pomo-progress').style.background='#8B6340';
+  }
+  document.getElementById('timer-display').textContent = formatTime(pomoSeconds);
+  document.getElementById('pomo-toggle').textContent='▶ Iniciar';
+  document.getElementById('pomo-progress').style.width='100%';
+}
+
+// ANALYSIS
+let currentMood = 3;
+function selectMood(score, btn) {
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  currentMood = score;
+  const moodEmoji = ['😴','😔','😐','😊','😄'];
+  document.getElementById('stat-mood').textContent = moodEmoji[score-1];
+  document.getElementById('fatigue-questions').style.display='block';
+}
+
+function submitAnalysis() {
+  const concentration = +document.getElementById('q-concentration').value;
+  const sleep = +document.getElementById('q-sleep').value;
+  const stress = +document.getElementById('q-stress').value;
+  const energy = Math.round(((currentMood/5)*40) + ((concentration/10)*30) + ((sleep/12)*30));
+  const stressLevel = Math.round((stress/10)*100);
+  document.getElementById('h-energy').style.width = energy+'%';
+  document.getElementById('h-e-val').textContent = energy+'%';
+  document.getElementById('h-stress').style.width = stressLevel+'%';
+  document.getElementById('h-s-val').textContent = stressLevel+'%';
+  document.getElementById('h-focus').style.width = Math.round(concentration*10)+'%';
+  document.getElementById('h-f-val').textContent = Math.round(concentration*10)+'%';
+
+  let recStudy=50, recBreak=10, msg='';
+  if (currentMood<=2 || stress>=8 || sleep<6) {
+    recStudy=25; recBreak=15;
+    msg=`<div class="alert-box alert-blue">Tu nivel de energía está bajo. Te recomendamos sesiones cortas de <strong>${recStudy} minutos</strong> con descansos de <strong>${recBreak} minutos</strong>. Bebe agua, estira un poco y sé amable contigo mismo hoy.</div>`;
+  } else if (currentMood===3 || stress>=5 || sleep<7) {
+    recStudy=35; recBreak=12;
+    msg=`<div class="alert-box alert-purple">Estás en un estado regular. Sesiones de <strong>${recStudy} minutos</strong> con descansos de <strong>${recBreak} minutos</strong> te ayudarán a mantener el ritmo sin agotarte. Recuerda respirar profundo.</div>`;
+  } else {
+    recStudy=50; recBreak=10;
+    msg=`<div class="alert-box alert-green">¡Excelente estado hoy! Puedes aprovechar sesiones completas de <strong>${recStudy} minutos</strong> con descansos de <strong>${recBreak} minutos</strong>. ¡Aprovecha esta energía!</div>`;
+  }
+  document.getElementById('analysis-text').innerHTML = msg;
+  document.getElementById('rec-study').textContent = recStudy;
+  document.getElementById('rec-break').textContent = recBreak;
+  document.getElementById('analysis-result').style.display = 'block';
+  window._recStudy = recStudy; window._recBreak = recBreak;
+}
+
+function applyRecommendation() {
+  studyMin = window._recStudy || 50;
+  breakMin = window._recBreak || 10;
+  document.getElementById('study-val').textContent = studyMin;
+  document.getElementById('break-val').textContent = breakMin;
+  resetPomodoro();
+  goTo('pomodoro', document.querySelectorAll('.nav-btn')[2]);
+}
+
+// CHARTS
+let chartsRendered = false;
+function renderCharts() {
+  if (chartsRendered) return;
+  chartsRendered = true;
+  const labels = ['Lun','Mar','Mié','Jue','Vie','Sáb','Hoy'];
+  new Chart(document.getElementById('wellnessChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {label:'Energía', data:[50,65,45,75,55,80,75], borderColor:'#5A8A3A', backgroundColor:'rgba(56,161,105,0.07)', tension:0.4, borderWidth:2, pointBackgroundColor:'#5A8A3A', pointRadius:4},
+        {label:'Estrés', data:[65,55,70,45,60,30,35], borderColor:'#C8901E', backgroundColor:'rgba(236,201,75,0.07)', tension:0.4, borderWidth:2, pointBackgroundColor:'#C8901E', pointRadius:4, borderDash:[5,3]}
+      ]
+    },
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{min:0,max:100,ticks:{font:{size:10},color:'#A0AEC0'},grid:{color:'rgba(0,0,0,0.04)'}},x:{ticks:{font:{size:10},color:'#A0AEC0'},grid:{display:false}}}}
+  });
+  new Chart(document.getElementById('timeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Estudio','Colegio','Deporte','Descanso'],
+      datasets: [{data:[35,30,20,15], backgroundColor:['#5A8A3A','#8B6340','#C8901E','#8B6340'], borderWidth:2, borderColor:'#fff'}]
+    },
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right', labels:{font:{size:11}, color:'#718096', boxWidth:12, padding:10}}}, cutout:'60%'}
+  });
+}
+
+// SOUNDS
+let playingSound = null;
+const soundLabels = {
+  rain:'🌧 Lluvia suave', forest:'🌿 Bosque tranquilo', ocean:'🌊 Olas del océano',
+  fire:'🔥 Fogata crepitante', wind:'🍃 Viento suave', cafe:'☕ Ambiente cafetería',
+  piano:'🎹 Piano relajante', lofi:'🎧 Lo-fi beats', night:'🦗 Noche estrellada'
+};
+function toggleSound(name, btn) {
+  if (playingSound === name) {
+    btn.classList.remove('playing'); playingSound = null;
+    document.getElementById('sound-status').textContent = 'Selecciona un ambiente para relajarte';
+    document.getElementById('sound-status').style.background = '#F7FAFF';
+  } else {
+    document.querySelectorAll('.sound-btn').forEach(b=>b.classList.remove('playing'));
+    btn.classList.add('playing'); playingSound = name;
+    document.getElementById('sound-status').textContent = soundLabels[name]+' — reproduciendo ♪';
+    document.getElementById('sound-status').style.background = '#F0FFF4';
+  }
+}
+
+// BREATHING
+let breathPhase = 'idle', breathInterval = null;
+function startBreathing() {
+  const circle = document.getElementById('breath-circle');
+  const label = document.getElementById('breath-label');
+  const btn = document.getElementById('breath-btn');
+  if (breathPhase !== 'idle') {
+    clearInterval(breathInterval); breathPhase='idle';
+    btn.textContent='Iniciar respiración'; circle.textContent='Listo';
+    circle.style.transform='scale(1)'; circle.style.background='#FDF6E8'; circle.style.borderColor='#E8D4B0'; circle.style.color='#7B5E3A';
+    label.textContent='Técnica de respiración'; return;
+  }
+  const phases=[{name:'Inhala',sec:4,scale:'scale(1.45)',bg:'#FDF6E8',bc:'#90CDF4',col:'#7B5E3A'},{name:'Sostén',sec:7,scale:'scale(1.45)',bg:'#FDF6E8',bc:'#E8D4B0',col:'#7B5E3A'},{name:'Exhala',sec:8,scale:'scale(1)',bg:'#F0FFF4',bc:'#C0E0A0',col:'#3D6B28'}];
+  let pi=0, sec=0;
+  btn.textContent='Detener'; breathPhase='running';
+  function nextPhase() {
+    const p=phases[pi]; sec=p.sec;
+    circle.textContent=p.name+'\n'+sec+'s'; circle.style.transform=p.scale; circle.style.background=p.bg; circle.style.borderColor=p.bc; circle.style.color=p.col;
+    label.textContent=p.name;
+  }
+  nextPhase();
+  breathInterval = setInterval(()=>{
+    sec--;
+    circle.textContent=phases[pi].name+'\n'+sec+'s';
+    if(sec<=0){pi=(pi+1)%3;nextPhase();}
+  },1000);
+}
+</script>
+</body>
+</html>
